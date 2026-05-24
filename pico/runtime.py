@@ -209,6 +209,20 @@ class Pico:
         return invalidated
 
     def evaluate_resume_state(self):
+        """
+        评估当前的恢复状态，检查检查点的有效性、文件新鲜度以及运行时环境的一致性。
+
+        该函数通过对比当前检查点与系统状态，确定会话是否可以从之前的断点安全恢复。
+        它会检测 schema 版本不匹配、关键文件变更（stale paths）以及运行时配置差异。
+        最终将评估结果存储到 session 中并返回状态字典。
+
+        Returns:
+            dict: 包含以下键的恢复状态字典：
+                - status (str): 检查点状态标识（如 CHECKPOINT_NONE_STATUS, CHECKPOINT_FULL_VALID_STATUS 等）。
+                - stale_paths (list): 自上次检查以来发生变更或失效的文件路径列表。
+                - runtime_identity_mismatch_fields (list): 当前运行时环境与保存的环境不一致的配置字段列表。
+                - stale_summary_invalidations (int): 累积的失效摘要计数，用于跟踪部分过时状态的持续性。
+        """
         previous_resume_state = dict(self.session.get("resume_state", {}) or {})
         invalidated = self.invalidate_stale_memory()
         checkpoint = self.current_checkpoint()
